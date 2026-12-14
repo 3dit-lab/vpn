@@ -1,0 +1,9 @@
+[Unit]
+Description=Select healthy high-throughput Happ routes from KZ-1
+After=nginx.service network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/libexec/select-kz-happ-upstreams.py
+StateDirectory=happ-kz-paths
+TimeoutStartSec=20s

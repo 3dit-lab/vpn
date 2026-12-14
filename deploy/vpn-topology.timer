@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh VPN topology
+
+[Timer]
+OnBootSec=45s
+OnUnitInactiveSec=45s
+
+[Install]
+WantedBy=timers.target

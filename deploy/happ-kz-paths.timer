@@ -1,0 +1,10 @@
+[Unit]
+Description=Check Happ WebSocket routes from KZ-1
+
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=15s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
