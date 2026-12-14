@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch the managed Xray user configuration
+
+[Path]
+PathChanged=/usr/local/etc/xray/config.json
+
+[Install]
+WantedBy=multi-user.target

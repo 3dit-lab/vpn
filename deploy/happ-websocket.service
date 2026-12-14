@@ -1,0 +1,20 @@
+[Unit]
+Description=Happ WebSocket listener
+After=network.target xray.service
+
+[Service]
+User=xray
+Group=xray
+RuntimeDirectory=happ-websocket
+RuntimeDirectoryMode=0700
+UMask=0077
+ExecStartPre=/usr/bin/python3 /usr/local/libexec/render-happ-websocket.py /usr/local/etc/xray/config.json /run/happ-websocket/config.json
+ExecStart=/usr/local/bin/xray run -config /run/happ-websocket/config.json
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target

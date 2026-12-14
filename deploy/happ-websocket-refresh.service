@@ -1,0 +1,7 @@
+[Unit]
+Description=Refresh Happ WebSocket users after Xray sync
+After=vpn-xray-sync.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl try-restart happ-websocket.service
