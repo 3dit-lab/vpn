@@ -80,10 +80,15 @@ TEMPLATE = """
     </path>
     {% endfor %}
     {% for node in topology.nodes %}
+    {% set displayed_addresses = node.addresses[:3] if node.addresses else ['Нет данных'] %}
+    {% set extra = (displayed_addresses|length - 1) * 6 %}
     <g transform="translate({{ node.x }}, {{ node.y }})">
-      <rect x="-65" y="-25" width="130" height="50" rx="9" fill="#192b3b" stroke="{{ '#55c99b' if node.observed else '#8796a8' }}" />
-      <text x="0" y="-3" text-anchor="middle" fill="#f3f6fa" font-size="16" font-weight="700">{{ node.name }}</text>
-      <text x="0" y="15" text-anchor="middle" fill="#b9c9d9" font-size="11">{{ node.addresses[0] if node.addresses else 'Нет данных' }}</text>
+      <title>{{ node.name }} · {{ node.addresses|join(', ') if node.addresses else 'Нет данных' }}</title>
+      <rect x="-65" y="{{ -25 - extra }}" width="130" height="{{ 50 + 2 * extra }}" rx="9" fill="#192b3b" stroke="{{ '#55c99b' if node.observed else '#8796a8' }}" />
+      <text x="0" y="{{ -3 - extra }}" text-anchor="middle" fill="#f3f6fa" font-size="16" font-weight="700">{{ node.name }}</text>
+      {% for address in displayed_addresses %}
+      <text x="0" y="{{ 15 - extra + loop.index0 * 12 }}" text-anchor="middle" fill="#b9c9d9" font-size="11">{{ address }}</text>
+      {% endfor %}
     </g>
     {% endfor %}
   </svg>
