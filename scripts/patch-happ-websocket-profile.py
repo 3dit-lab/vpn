@@ -1,39 +1,41 @@
 #!/usr/bin/env python3
-"""Publish the FI-1 HTTPS compatibility endpoint next to the REALITY entries."""
+"""Publish the four verified HTTPS profiles in the Happ subscription."""
 
-import re
+import ast
 import sys
 from pathlib import Path
 from urllib.parse import quote, urlencode
 
 
 ENDPOINTS = (
-    ("fi-1-vpn.3dit.ru", "fi-1-vpn.3dit.ru", "Финляндия 1"),
-    ("45.144.235.58", "fi-2-vpn.3dit.ru", "Финляндия 2"),
-    ("138.124.4.13", "ee-1-vpn.3dit.ru", "Эстония"),
-    ("kz-1-vpn.3dit.ru", "kz-1-vpn.3dit.ru", "Казахстан"),
+    ("fi-1-vpn.3dit.ru", "fi-1-vpn.3dit.ru", "🇫🇮 Финляндия 1"),
+    ("45.144.235.58", "fi-2-vpn.3dit.ru", "🇫🇮 Финляндия 2"),
+    ("138.124.4.13", "ee-1-vpn.3dit.ru", "🇪🇪 Эстония"),
+    ("kz-1-vpn.3dit.ru", "kz-1-vpn.3dit.ru", "🇰🇿 Казахстан"),
 )
 
 
 def patch(source):
-    marker = '    return happ_text("\\n".join([*lines[:3], route_profile, *lines[3:]]))\n'
-    if source.count(marker) != 1:
-        raise ValueError("Unexpected Happ subscription handler")
-    source = re.sub(
-        r'(?m)^    lines\.append\(f"vless://\{credential\}@[^"\n]*path=%2Fhapp-connect#[^"\n]*"\)\n',
-        "",
-        source,
-    )
-    additions = []
+    handler = next(node for node in ast.parse(source).body
+                   if isinstance(node, ast.FunctionDef) and node.name == "happ_subscription")
+    assignments = {node.targets[0].id: node for node in handler.body
+                   if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)}
+    entries = assignments["lines"]
+    route = assignments["route_profile"]
+    metadata = [ast.get_source_segment(source, item) for item in entries.value.elts[:3]]
+    if len(metadata) != 3 or entries.lineno >= route.lineno:
+        raise ValueError("Unexpected Happ subscription metadata")
+    profiles = []
     for endpoint, host, title in ENDPOINTS:
         query = urlencode({
             "encryption": "none", "security": "tls", "sni": host, "type": "ws",
             "host": host, "path": "/happ-connect",
         })
-        label = quote(f"{title} · HTTPS 443")
-        additions.append(f'    lines.append(f"vless://{{credential}}@{endpoint}:443?{query}#{label}")\n')
-    addition = "".join(additions)
-    updated = source.replace(marker, addition + marker, 1)
+        profiles.append(f'f"vless://{{credential}}@{endpoint}:443?{query}#{quote(title)}"')
+    replacement = "    lines = [\n" + "".join(f"        {item},\n" for item in metadata + profiles) + "    ]\n"
+    lines = source.splitlines(keepends=True)
+    lines[entries.lineno - 1:route.lineno - 1] = [replacement]
+    updated = "".join(lines)
     compile(updated, "portal.py", "exec")
     return updated
 
