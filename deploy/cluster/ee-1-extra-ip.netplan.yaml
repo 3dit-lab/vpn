@@ -1,0 +1,7 @@
+network:
+  version: 2
+  ethernets:
+    ens3:
+      addresses:
+        - 138.124.4.181/32
+        - 85.92.158.146/32
