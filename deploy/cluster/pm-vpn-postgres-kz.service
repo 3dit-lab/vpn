@@ -1,0 +1,16 @@
+[Unit]
+Description=PM-VPN PostgreSQL cluster member (KZ-1)
+Requires=wg-quick@vpn-cluster.service
+Wants=pm-vpn-etcd.service
+After=network-online.target wg-quick@vpn-cluster.service pm-vpn-etcd.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/podman run --rm --pull=never --name pm-vpn-postgres --network host --memory=384m --mount type=bind,src=/var/lib/pm-vpn-postgres,dst=/cluster --mount type=bind,src=/etc/pm-vpn-cluster/patroni.json,dst=/etc/patroni/config.yml,readonly pm-vpn-patroni:stage
+ExecStop=/usr/bin/podman stop --time 20 pm-vpn-postgres
+Restart=on-failure
+RestartSec=10s
+TimeoutStopSec=30s
+
+[Install]
+WantedBy=multi-user.target

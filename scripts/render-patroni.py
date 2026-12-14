@@ -8,20 +8,31 @@ import tempfile
 from pathlib import Path
 
 
-ADDRESSES = {"fi-1": "10.77.240.1", "fi-2": "10.77.240.2", "ee-1": "10.77.240.3"}
+ADDRESSES = {"fi-1": "10.77.240.1", "fi-2": "10.77.240.2", "ee-1": "10.77.240.3", "kz-1": "10.77.240.4"}
+
+
+def enable_kz_failover(settings):
+    if settings.get("name") != "kz-1":
+        raise ValueError("Expected the KZ-1 Patroni config")
+    tags = settings.setdefault("tags", {})
+    tags.pop("nofailover", None)
+    tags.pop("nosync", None)
+    tags["sync_priority"] = 2
+    settings["etcd3"]["hosts"] = ",".join(f"{ip}:2379" for ip in ADDRESSES.values())
+    return settings
 
 
 def render(name, secrets):
     address = ADDRESSES[name]
     if any(not re.fullmatch(r"[a-f0-9]{48}", secrets[k]) for k in ("admin", "replication", "api")):
         raise ValueError("Malformed generated credential")
-    return {
+    settings = {
         "scope": "pm-vpn-postgres", "name": name, "namespace": "/service",
         "restapi": {
             "listen": f"{address}:18080", "connect_address": f"{address}:18080",
             "authentication": {"username": "patroni", "password": secrets["api"]},
         },
-        "etcd3": {"hosts": ",".join(f"{p}:2379" for p in ADDRESSES.values())},
+        "etcd3": {"hosts": ",".join(f"{p}:2379" for n, p in ADDRESSES.items() if n != "kz-1")},
         "bootstrap": {
             "dcs": {
                 "ttl": 20, "loop_wait": 5, "retry_timeout": 5,
@@ -44,6 +55,7 @@ def render(name, secrets):
             },
         },
     }
+    return enable_kz_failover(settings) if name == "kz-1" else settings
 
 
 def main():

@@ -18,7 +18,7 @@ password = json.loads(Path("/etc/pm-vpn-cluster/pg-secrets.json").read_text())["
 if not re.fullmatch(r"[a-f0-9]{48}", password):
     raise ValueError("Invalid generated app credentials")
 
-dsn = "host=10.77.240.1,10.77.240.2,10.77.240.3 port=15432 dbname=pm_vpn user=vpnportal password=" + password
+dsn = "host=10.77.240.2,10.77.240.1,10.77.240.4,10.77.240.3 port=15432 dbname=pm_vpn user=vpnportal password=" + password
 lines = [f'PORTAL_DB_DSN="{dsn}"']
 if args.wireguard:
     with open("/etc/pm-vpn-cluster/portal-wg.key", "rb") as f:
