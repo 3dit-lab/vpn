@@ -1,0 +1,33 @@
+[Unit]
+Description=VPN portal standby on KZ-1
+After=network-online.target wg-quick@vpn-cluster.service
+Wants=network-online.target wg-quick@vpn-cluster.service
+
+[Service]
+User=vpnportal
+Group=vpnportal
+EnvironmentFile=/etc/vpn-portal-kz/base.env
+EnvironmentFile=/etc/vpn-portal-kz/shared.env
+EnvironmentFile=/etc/vpn-portal-kz/features.env
+Environment=PORTAL_DATA=/var/lib/vpn-portal-kz
+Environment=PORTAL_LOG_DIR=/var/log/vpn-portal-kz
+WorkingDirectory=/opt/vpn-portal-shared
+ExecStart=/opt/vpn-portal-shared/venv/bin/python -m gunicorn --workers 1 --bind 127.0.0.1:8082 portal:app
+StateDirectory=vpn-portal-kz
+StateDirectoryMode=0700
+LogsDirectory=vpn-portal-kz
+LogsDirectoryMode=0750
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

@@ -2,8 +2,14 @@
 set -euo pipefail
 
 site=${1:?Pass fi-2 or ee-1}
+domains=(vpn.3dit.ru pm-vpn.3dit.ru)
 case "$site" in
     fi-2) source=fi-1-vpn.3dit.ru; extra=() ;;
+    kz-1)
+        source=fi-1-vpn.3dit.ru
+        extra=()
+        domains+=(kz-1-vpn.3dit.ru)
+        ;;
     ee-1)
         source=10.77.240.1
         extra=(-o BindInterface=vpn-cluster -o UserKnownHostsFile=/root/.ssh/vpn-replica-known-hosts)
@@ -21,7 +27,7 @@ timeout 20 ssh -T -i /root/.ssh/vpn-replica -o IdentitiesOnly=yes -o BatchMode=y
 tar -xOzf "$work/tls.tgz" fullchain.pem >"$work/fullchain.pem"
 tar -xOzf "$work/tls.tgz" privkey.pem >"$work/privkey.pem"
 openssl x509 -in "$work/fullchain.pem" -checkend 86400 -noout
-for domain in vpn.3dit.ru pm-vpn.3dit.ru; do
+for domain in "${domains[@]}"; do
     openssl x509 -in "$work/fullchain.pem" -checkhost "$domain" -noout | grep -q 'does match'
 done
 cmp <(openssl x509 -in "$work/fullchain.pem" -pubkey -noout) \
@@ -34,7 +40,7 @@ rm "$work/tls.tgz"
 revision=${work##*/}
 ln -s "$revision" "$dst/.current.$revision"
 mv -Tf "$dst/.current.$revision" "$dst/current"
-if nginx -t && systemctl reload nginx; then
+if nginx -t && { ! systemctl is-active --quiet nginx || systemctl reload nginx; }; then
     trap - EXIT
     if [[ "$old" == .new.* && "$old" != "$revision" ]]; then rm -rf -- "$dst/$old"; fi
 else

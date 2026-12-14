@@ -41,7 +41,8 @@ def health_key(s):
 
 
 targets = {health_key(s): s for s in SERVERS + WG_SERVERS}
-state = dict.fromkeys(targets, True)
+state = {endpoint: not (server.get("portal_health") and server.get("backup"))
+         for endpoint, server in targets.items()}
 fail_count = dict.fromkeys(targets, 0)
 lock = threading.Lock()
 
@@ -91,7 +92,9 @@ def alive_ips(servers):
     main = [s["ip"] for s in alive if not s.get("backup")]
     if main:
         return main
-    return [s["ip"] for s in alive] or [s["ip"] for s in servers]
+    return [s["ip"] for s in alive] or [
+        s["ip"] for s in servers if not (s.get("portal_health") and s.get("backup"))
+    ]
 
 
 class Bucket:
